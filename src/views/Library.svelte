@@ -214,7 +214,7 @@
   </div>
 
   {#if kind === 'tracks'}
-    <TrackList tracks={visible} showArt single />
+    <TrackList tracks={visible} showArt />
   {:else if prefs.view === 'tiles'}
     <div class="grid">
       {#each visible as item (item.Id)}
