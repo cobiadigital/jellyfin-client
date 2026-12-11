@@ -48,7 +48,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    color: var(--muted, var(--text));
+    color: var(--ink-muted);
     opacity: 0.8;
   }
 </style>

@@ -125,32 +125,32 @@
 
 <style>
   .storage {
-    background: var(--surface);
-    border-radius: var(--radius);
-    padding: 14px;
+    padding: 4px 0 16px;
     margin-bottom: 16px;
+    border-bottom: 1px solid var(--hairline);
   }
+  /* Same as the playback line: a 2px hairline track with a brass fill. */
   .meter {
-    height: 6px;
-    border-radius: 3px;
-    background: var(--surface-2);
+    height: 2px;
+    background: var(--hairline);
     overflow: hidden;
-    margin: 6px 0;
+    margin: 10px 0;
   }
   .meter > div {
     height: 100%;
-    background: var(--accent);
+    background: var(--brass);
   }
   .small {
     font-size: 0.82rem;
   }
   .link {
-    color: var(--accent);
-    text-decoration: underline;
+    color: var(--ink);
+    text-decoration: underline 1px var(--brass);
+    text-underline-offset: 3px;
   }
   .job {
-    background: var(--surface);
-    border-radius: var(--radius);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-card);
     padding: 12px 14px;
     margin-bottom: 10px;
   }
@@ -189,8 +189,7 @@
     flex-direction: column;
   }
   .section-title {
-    font-size: 1.1rem;
-    margin: 8px 0 4px;
+    margin: 16px 0 4px;
   }
   .danger {
     color: var(--danger);

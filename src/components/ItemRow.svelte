@@ -49,20 +49,21 @@
     min-width: 0;
   }
   .name {
-    font-size: 0.95rem;
-    font-weight: 600;
+    font-family: var(--font-serif);
+    font-size: 1.08rem;
+    line-height: 1.3;
   }
   .artist {
     font-size: 0.8rem;
-    font-weight: 700;
   }
   .meta {
     flex: none;
     text-align: right;
     font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
   }
   .dl {
-    color: var(--accent);
+    color: var(--ink-muted);
     vertical-align: -2px;
   }
 </style>

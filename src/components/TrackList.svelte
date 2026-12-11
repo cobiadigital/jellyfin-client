@@ -93,9 +93,12 @@
     padding: 0;
   }
   .disc {
-    font-size: 0.85rem;
-    font-weight: 600;
-    padding: 14px 0 4px;
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    padding: 20px 0 6px;
   }
   .row {
     position: relative;
@@ -115,7 +118,7 @@
     top: 50%;
     margin-top: -12px;
     opacity: 0;
-    color: var(--accent);
+    color: var(--ink-muted);
     pointer-events: none;
   }
   .main {
@@ -153,12 +156,16 @@
     font-size: 0.82rem;
     font-variant-numeric: tabular-nums;
   }
-  .now .title,
+  /* The playing track: brass underline on the title, never brass text. */
+  .now .title {
+    text-decoration: underline 2px var(--brass);
+    text-underline-offset: 5px;
+  }
   .now .num {
-    color: var(--accent);
+    color: var(--ink);
   }
   .dl {
-    color: var(--accent);
+    color: var(--ink-muted);
     vertical-align: -2px;
   }
   .cached {

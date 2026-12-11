@@ -98,8 +98,9 @@
     position: sticky;
     top: 0;
     z-index: 30;
-    background: #5d4037;
-    color: #fff;
+    background: var(--raised);
+    color: var(--ink-muted);
+    border-bottom: 1px solid var(--hairline);
     font-size: 0.8rem;
     text-align: center;
     padding: calc(var(--safe-t) + 4px) 8px 4px;
@@ -112,14 +113,17 @@
     justify-content: center;
     align-items: center;
     gap: 10px;
-    background: var(--accent-2);
-    color: #fff;
+    background: var(--raised);
+    color: var(--ink-muted);
+    border-bottom: 1px solid var(--hairline);
     font-size: 0.8rem;
     padding: calc(var(--safe-t) + 4px) 8px 4px;
   }
   .demo-bar button {
-    color: #fff;
+    color: var(--ink);
     text-decoration: underline;
+    text-decoration-color: var(--brass);
+    text-underline-offset: 3px;
     min-height: 28px;
     padding: 0 6px;
   }
@@ -132,10 +136,10 @@
     height: calc(var(--nav-h) + var(--safe-b));
     padding-bottom: var(--safe-b);
     display: flex;
-    background: rgb(16 20 24 / 0.94);
+    background: color-mix(in srgb, var(--ground) 94%, transparent);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    border-top: 1px solid var(--surface-2);
+    border-top: 1px solid var(--hairline);
   }
   .bottom a {
     flex: 1;
@@ -143,12 +147,23 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 2px;
-    font-size: 0.7rem;
-    color: var(--muted);
+    gap: 3px;
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--ink-faint);
+    transition: color var(--dur-ui) var(--ease-gallery);
+  }
+  /* Selection: the item turns ink and gains a short brass underline. */
+  .bottom a span {
+    padding-bottom: 3px;
+    border-bottom: 2px solid transparent;
   }
   .bottom a.active {
-    color: var(--accent);
+    color: var(--ink);
+  }
+  .bottom a.active span {
+    border-bottom-color: var(--brass);
   }
 
   /* TV: a vertical rail on the left instead of the bottom bar. */
@@ -162,12 +177,12 @@
     gap: 12px;
     padding: var(--safe-t) 12px var(--safe-b);
     border-top: 0;
-    border-right: 1px solid var(--surface-2);
+    border-right: 1px solid var(--hairline);
   }
   :global(html[data-tv]) .bottom a {
     flex: none;
     min-height: 88px;
-    border-radius: 16px;
+    border-radius: var(--radius-card);
     font-size: 0.8rem;
   }
 </style>

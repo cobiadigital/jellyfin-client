@@ -294,13 +294,13 @@
     padding: 0 12px 0 0;
     background: none;
     border: 0;
-    color: var(--muted, inherit);
+    color: var(--ink-faint);
     font-size: 0.8rem;
     white-space: nowrap;
   }
   .sort.active {
-    color: inherit;
-    font-weight: 700;
+    color: var(--ink);
+    font-weight: 500;
   }
   .caret {
     display: inline-flex;
@@ -319,24 +319,30 @@
     display: flex;
     flex-direction: column;
   }
+  /* Tabs are words on the wall; the selected one turns ink with a brass underline. */
   .tabs {
     display: flex;
-    gap: 8px;
+    gap: 22px;
     overflow-x: auto;
     margin: 4px -16px 16px;
     padding: 0 16px;
+    border-bottom: 1px solid var(--hairline);
     scrollbar-width: none;
   }
   .tabs a {
-    padding: 8px 16px;
-    border-radius: 999px;
-    background: var(--surface);
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-bottom: -1px;
+    border-bottom: 2px solid transparent;
     white-space: nowrap;
-    font-weight: 600;
+    font-weight: 500;
     font-size: 0.92rem;
+    color: var(--ink-faint);
+    transition: color var(--dur-ui) var(--ease-gallery), border-color var(--dur-ui) var(--ease-gallery);
   }
   .tabs a.active {
-    background: var(--accent);
-    color: #001c27;
+    color: var(--ink);
+    border-bottom-color: var(--brass);
   }
 </style>

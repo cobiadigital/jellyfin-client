@@ -8,6 +8,8 @@
   import { exitDemo } from '../lib/demo';
   import { resetNetStats } from '../lib/netstats.svelte';
   import { getTvPref, setTvPref, type TvPref } from '../lib/tv';
+  import { applyTheme, type ThemePref } from '../lib/theme';
+  import { APP_NAME } from '../lib/brand';
   import { onMount } from 'svelte';
   import { applyCacheLimit, clearStreamCache, streamCache } from '../lib/streamcache.svelte';
 
@@ -19,6 +21,7 @@
     settings.downloadBitrate;
     settings.visualizer;
     settings.debugOverlay;
+    settings.theme;
     saveSettings();
   });
 
@@ -112,6 +115,20 @@
 
   <section>
     <h2>Display</h2>
+    <label>
+      Theme
+      <select
+        value={settings.theme}
+        onchange={(e) => {
+          settings.theme = e.currentTarget.value as ThemePref;
+          applyTheme();
+        }}
+      >
+        <option value="night">Night (dark)</option>
+        <option value="linen">Linen (light)</option>
+        <option value="system">Match system</option>
+      </select>
+    </label>
     <label>
       TV layout (remote control)
       <select value={tvPref} onchange={(e) => changeTv(e.currentTarget.value as TvPref)}>
@@ -212,7 +229,7 @@
 
   <section>
     <h2>About</h2>
-    <p>Jellyfin Music <strong>{__APP_VERSION__}</strong></p>
+    <p>{APP_NAME} <strong>{__APP_VERSION__}</strong></p>
     <p class="muted small">Build {__APP_COMMIT__} · {builtOn}</p>
     {#if apk}<p class="muted small">Android app {apk}</p>{/if}
     <p class="muted small">Inspired by Finamp. Audio downloads are kept in this browser's Cache Storage; library data is cached in IndexedDB so screens you've visited work offline.</p>
@@ -220,15 +237,19 @@
 </div>
 
 <style>
+  /* Sections are separated by hairlines on the bare wall, not boxed in cards. */
   section {
-    background: var(--surface);
-    border-radius: var(--radius);
-    padding: 4px 16px 16px;
-    margin-bottom: 16px;
+    padding: 8px 0 24px;
+    border-top: 1px solid var(--hairline);
   }
   h2 {
-    font-size: 1rem;
-    margin: 14px 0 10px;
+    font-family: var(--font-sans);
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin: 16px 0 12px;
   }
   label {
     display: grid;
@@ -251,7 +272,7 @@
     padding: 0;
     width: 22px;
     height: 22px;
-    accent-color: var(--accent);
+    accent-color: var(--brass);
   }
   .small {
     font-size: 0.82rem;

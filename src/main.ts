@@ -2,6 +2,9 @@ import { mount } from 'svelte';
 import App from './App.svelte';
 import './app.css';
 import { isTV } from './lib/tv';
+import { applyTheme } from './lib/theme';
+
+applyTheme();
 
 mount(App, { target: document.getElementById('app')! });
 

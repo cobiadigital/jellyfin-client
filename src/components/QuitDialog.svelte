@@ -23,13 +23,17 @@
   }
   .dialog {
     width: min(480px, 90vw);
-    background: var(--surface);
-    border-radius: 16px;
-    padding: 24px;
+    background: var(--raised);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-card);
+    padding: 28px 24px 24px;
     text-align: center;
   }
   h2 {
     margin: 0 0 6px;
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: 1.6rem;
   }
   .buttons {
     display: flex;

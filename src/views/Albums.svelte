@@ -59,7 +59,11 @@
     flex: none;
   }
   h1 {
-    font-size: 1.6rem;
+    font-family: var(--font-serif);
+    font-size: 2rem;
+    line-height: 1.15;
+    font-weight: 400;
+    letter-spacing: -0.01em;
     margin: 0;
   }
 </style>
