@@ -1,6 +1,6 @@
 <script lang="ts">
   import { albumTracks, getItem, playlistTracks, type Item } from '../lib/jellyfin';
-  import { dismissJob, downloadCollection, downloads, getCollection, removeCollection } from '../lib/downloads.svelte';
+  import { dismissJob, downloadCollection, downloads, getCollection, removeCollection, SAVED_ID } from '../lib/downloads.svelte';
   import { playTracks, ticksToSeconds } from '../lib/player.svelte';
   import { duration } from '../lib/format';
   import { href } from '../lib/router.svelte';
@@ -25,6 +25,7 @@
     tracks = [];
     (async () => {
       try {
+        if (target === SAVED_ID) throw new Error('Saved songs only exist on this device'); // read straight from downloads
         const [it, tr] = await Promise.all([getItem(target), kind === 'album' ? albumTracks(target) : playlistTracks(target)]);
         if (target !== id) return;
         item = it;
