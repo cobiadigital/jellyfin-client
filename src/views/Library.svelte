@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { libraryPage, type Item, type LibraryKind, type LibrarySort, type SortOrder } from '../lib/jellyfin';
-  import { filterCatalog } from '../lib/catalog.svelte';
+  import { catalog, filterCatalog, listCatalog } from '../lib/catalog.svelte';
   import { href } from '../lib/router.svelte';
   import ItemCard from '../components/ItemCard.svelte';
   import ItemRow from '../components/ItemRow.svelte';
@@ -90,10 +90,12 @@
   let sentinel = $state<HTMLElement>();
   let generation = 0;
 
-  function fetchPage(offset: number) {
-    // Filtering reads the local index when it can, which is instant and works offline.
+  function fetchPage(offset: number, limit = 60) {
+    // Read the local index when it can, which is instant and works offline; the server is the fallback.
     const term = filter.trim();
-    return (async () => (term && (await filterCatalog(kind, term, prefs.sort, prefs.order, navigator.onLine))) || libraryPage(kind, offset, 60, prefs.sort, prefs.order, filter))();
+    return (async () =>
+      (term ? await filterCatalog(kind, term, prefs.sort, prefs.order, navigator.onLine) : await listCatalog(kind, prefs.sort, prefs.order, offset, limit)) ||
+      libraryPage(kind, offset, limit, prefs.sort, prefs.order, filter))();
   }
 
   async function loadMore() {
@@ -152,6 +154,23 @@
           total = items.length;
         }
       }
+    });
+  });
+
+  // When a background sync finishes, swap in the fresh local copy without losing the scroll position.
+  let seenVersion = untrack(() => catalog.version);
+  $effect(() => {
+    const version = catalog.version;
+    if (catalog.status === 'syncing' || version === seenVersion) return;
+    seenVersion = version;
+    untrack(async () => {
+      if (filter.trim() || loading) return;
+      const gen = generation;
+      const page = await listCatalog(kind, prefs.sort, prefs.order, 0, Math.max(items.length, 60));
+      if (!page || gen !== generation || loading) return;
+      items = page.Items;
+      total = page.TotalRecordCount;
+      error = '';
     });
   });
 
