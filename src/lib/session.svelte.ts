@@ -27,6 +27,8 @@ export interface Settings {
   visualizer: boolean;
   /** last Now Playing view, restored when it reopens */
   nowPlayingView: 'art' | 'spectrum' | 'scope';
+  /** Gallery Wall theme: night (dark), linen (light) or follow the system */
+  theme: 'night' | 'linen' | 'system';
 }
 
 /** iOS (including iPadOS, which reports itself as a Mac) */
@@ -45,6 +47,7 @@ const defaultSettings: Settings = {
   debugOverlay: false,
   visualizer: !isIOS,
   nowPlayingView: 'art',
+  theme: 'night',
 };
 
 function load<T>(key: string): T | null {

@@ -38,18 +38,19 @@
     align-items: center;
     gap: 4px;
     padding: 0 6px 0 8px;
-    background: var(--surface-2);
-    border-radius: 12px;
+    background: var(--raised);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-card);
     overflow: hidden;
     z-index: 20;
-    box-shadow: 0 4px 16px rgb(0 0 0 / 0.4);
+    box-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.6);
   }
   .bar {
     position: absolute;
     left: 0;
     bottom: 0;
     height: 2px;
-    background: var(--accent);
+    background: var(--brass);
   }
   .info {
     flex: 1;
@@ -69,8 +70,9 @@
     flex-direction: column;
   }
   .title {
-    font-weight: 600;
-    font-size: 0.95rem;
+    font-family: var(--font-serif);
+    font-size: 1.02rem;
+    line-height: 1.3;
   }
   .sub {
     font-size: 0.8rem;

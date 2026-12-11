@@ -16,15 +16,16 @@
     margin: 0 auto;
     z-index: 60;
     padding: 12px 16px;
-    border-radius: 10px;
-    background: var(--text);
-    color: var(--bg);
-    font-weight: 600;
+    border-radius: var(--radius-card);
+    background: var(--ink);
+    color: var(--ground);
+    font-weight: 500;
     font-size: 0.9rem;
-    box-shadow: 0 4px 16px rgb(0 0 0 / 0.4);
+    box-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.6);
   }
   .toast.error {
-    background: var(--danger);
-    color: #fff;
+    background: var(--raised);
+    color: var(--danger);
+    border: 1px solid var(--danger);
   }
 </style>

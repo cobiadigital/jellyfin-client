@@ -69,6 +69,7 @@
     <header class="head">
       <div class="cover"><Artwork {item} size={600} fallback={kind === 'playlist' ? 'playlist' : 'album'} /></div>
       <div class="info">
+        <p class="label kind">{kind === 'playlist' ? 'Playlist' : 'Album'}</p>
         <h1>{item.Name}</h1>
         {#if artist}<a class="artist" href={href('artist', artist.Id)}>{artist.Name}</a>{:else if item.AlbumArtist}<div class="artist">{item.AlbumArtist}</div>{/if}
         <div class="muted small">
@@ -97,25 +98,39 @@
   }
   .head {
     display: flex;
-    gap: 16px;
+    gap: 20px 24px;
     align-items: flex-end;
     flex-wrap: wrap;
+    margin-top: 8px;
   }
   .cover {
-    width: min(220px, 55vw);
+    width: min(240px, 62vw);
+  }
+  .cover :global(.art) {
+    box-shadow: 0 24px 60px -20px rgb(0 0 0 / 0.7);
+  }
+  .kind {
+    margin: 0 0 8px;
   }
   .info {
     flex: 1;
     min-width: 200px;
   }
   h1 {
-    font-size: 1.5rem;
+    font-family: var(--font-serif);
+    font-size: 2rem;
+    line-height: 1.15;
+    font-weight: 400;
+    letter-spacing: -0.01em;
     margin: 0 0 4px;
   }
   .artist {
-    font-weight: 600;
     display: block;
-    margin-bottom: 4px;
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 1.25rem;
+    color: var(--ink-muted);
+    margin-bottom: 8px;
   }
   .small {
     font-size: 0.85rem;
@@ -128,11 +143,12 @@
   }
   .dl {
     margin-left: auto;
-    background: var(--surface);
+    border: 1px solid var(--hairline);
   }
   .progress {
     font-size: 0.72rem;
-    font-weight: 700;
-    color: var(--accent);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-muted);
   }
 </style>

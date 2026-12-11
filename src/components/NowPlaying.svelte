@@ -6,7 +6,9 @@
   import { href } from '../lib/router.svelte';
   import { saveSettings, settings } from '../lib/session.svelte';
   import { isTV } from '../lib/tv';
+  import { fade } from 'svelte/transition';
   import Artwork from './Artwork.svelte';
+  import HeroArt from './HeroArt.svelte';
   import Icon from './Icon.svelte';
 
   const track = $derived(current());
@@ -14,6 +16,15 @@
   // While dragging the slider, show the drag position instead of the live time.
   let scrub = $state<number | null>(null);
   const shownTime = $derived(scrub ?? player.time);
+  const pct = $derived(player.duration ? Math.min(100, (shownTime / player.duration) * 100) : 0);
+
+  // Ambient wash: a faint tint of the sleeve on the wall, drifting slowly to each new color.
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let tint = $state<string | null>(null);
+  let lastTint = $state('transparent');
+  $effect(() => {
+    if (tint) lastTint = tint;
+  });
 
   // Swiping the artwork cycles artwork → spectrum → scope; double-tap a visualizer for
   // full screen. The last view is remembered. Nothing visualizer-related loads while the
@@ -97,17 +108,18 @@
 <svelte:document onfullscreenchange={() => !document.fullscreenElement && (full = false)} />
 
 {#if track}
-  <div class="np" role="dialog" aria-label="Now playing">
+  <div class="np" role="dialog" aria-label="Now playing" transition:fade={{ duration: 240 }}>
+    <div class="wash" style:background-color={lastTint} style:opacity={tint && !showQueue ? 'var(--wash-opacity)' : 0} aria-hidden="true"></div>
     <header>
       <button class="icon-btn" onclick={close} aria-label="Close"><Icon name="down" size={30} /></button>
-      <span class="from muted ellipsis">{player.offlineSource ? 'Playing downloaded copy' : 'Streaming'}</span>
+      <span class="from label ellipsis">Now playing{player.offlineSource ? '  ·  Downloaded' : ''}</span>
       <button class="icon-btn" class:on={showQueue} onclick={() => (showQueue = !showQueue)} aria-label="Queue"><Icon name="queue" /></button>
     </header>
 
     {#if showQueue}
       <div class="queue">
         <div class="queue-head">
-          <h2>Queue</h2>
+          <h2 class="label">Queue</h2>
           <button class="btn" onclick={clearQueue}>Clear</button>
         </div>
         <ol>
@@ -142,7 +154,7 @@
           <div class="vis">{#if Visualizer}<Visualizer mode={view} />{/if}</div>
           {#if full}<button class="icon-btn exit" onclick={() => setFull(false)} aria-label="Exit full screen"><Icon name="close" /></button>{/if}
         {:else}
-          <Artwork item={track} size={800} />
+          <HeroArt item={track} size={800} ontint={(c) => (tint = c)} />
         {/if}
         {#if settings.visualizer && !full}
           <div class="dots" aria-hidden="true">
@@ -150,14 +162,20 @@
           </div>
         {/if}
       </div>
-      <div class="meta">
-        <div class="title ellipsis">{track.Name}</div>
-        <div class="muted ellipsis">
-          {#if track.ArtistItems?.[0]}<a href={href('artist', track.ArtistItems[0].Id)} onclick={close}>{artistLine(track)}</a>{:else}{artistLine(track)}{/if}
-          {#if track.Album && track.AlbumId}· <a href={href('album', track.AlbumId)} onclick={close}>{track.Album}</a>{/if}
+      {#key track.Id}
+        <div class="meta" in:fade={{ delay: reduced ? 0 : 400, duration: reduced ? 200 : 900 }}>
+          <div class="title ellipsis">{track.Name}</div>
+          <div class="artist ellipsis">
+            {#if track.ArtistItems?.[0]}<a href={href('artist', track.ArtistItems[0].Id)} onclick={close}>{artistLine(track)}</a>{:else}{artistLine(track)}{/if}
+          </div>
+          {#if track.Album}
+            <div class="album ellipsis">
+              {#if track.AlbumId}<a href={href('album', track.AlbumId)} onclick={close}>{track.Album}</a>{:else}{track.Album}{/if}{#if track.ProductionYear}&nbsp; · &nbsp;{track.ProductionYear}{/if}
+            </div>
+          {/if}
+          {#if player.error}<div class="error small">{player.error}</div>{/if}
         </div>
-        {#if player.error}<div class="error small">{player.error}</div>{/if}
-      </div>
+      {/key}
     {/if}
 
     <div class="seek">
@@ -167,6 +185,7 @@
         max={player.duration || 1}
         step="0.5"
         value={shownTime}
+        style:--p="{pct}%"
         oninput={(e) => (scrub = +e.currentTarget.value)}
         onchange={(e) => {
           seek(+e.currentTarget.value);
@@ -174,7 +193,7 @@
         }}
         aria-label="Seek"
       />
-      <div class="times muted small"><span>{duration(shownTime)}</span><span>{duration(player.duration)}</span></div>
+      <div class="times"><span>{duration(shownTime)}</span><span>{duration(player.duration)}</span></div>
     </div>
 
     <div class="controls">
@@ -196,7 +215,8 @@
     position: fixed;
     inset: 0;
     z-index: 40;
-    background: linear-gradient(180deg, #1d2630 0%, var(--bg) 70%);
+    background: var(--ground);
+    overflow: hidden;
     display: flex;
     flex-direction: column;
     padding: calc(var(--safe-t) + 8px) 20px calc(var(--safe-b) + 20px);
@@ -239,6 +259,18 @@
       grid-area: controls;
     }
   }
+  /* The wall tint: a soft pool of the sleeve's color behind the art. */
+  .wash {
+    position: absolute;
+    inset: -10%;
+    z-index: -1;
+    pointer-events: none;
+    -webkit-mask-image: radial-gradient(ellipse 70% 55% at 50% 38%, #000 0%, transparent 100%);
+    mask-image: radial-gradient(ellipse 70% 55% at 50% 38%, #000 0%, transparent 100%);
+    transition:
+      opacity var(--dur-wash) var(--ease-gallery),
+      background-color var(--dur-wash) var(--ease-gallery);
+  }
   header {
     display: flex;
     align-items: center;
@@ -247,7 +279,6 @@
   .from {
     flex: 1;
     text-align: center;
-    font-size: 0.85rem;
   }
   /* Fills the space left over by the title and controls; the artwork is the largest
      square that fits in it (container units), so it never overlaps them. */
@@ -261,10 +292,9 @@
     justify-content: center;
     padding: 16px 0;
   }
-  .stage :global(.art) {
+  .stage :global(.hero) {
     flex: none;
     width: min(100cqw, 100cqh);
-    box-shadow: 0 10px 40px rgb(0 0 0 / 0.5);
   }
   .swipeable {
     /* we handle horizontal swipes; also disables double-tap zoom */
@@ -293,7 +323,7 @@
     position: absolute;
     top: calc(var(--safe-t) + 8px);
     right: 8px;
-    color: #fff;
+    color: var(--ink);
     opacity: 0.6;
   }
   .dots {
@@ -309,40 +339,92 @@
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: var(--muted);
-    opacity: 0.4;
+    background: var(--ink-faint);
+    opacity: 0.5;
   }
   .dots span.on {
+    background: var(--brass);
     opacity: 1;
   }
   .meta {
-    padding: 8px 0;
+    padding: 12px 0 4px;
   }
   .title {
-    font-size: 1.4rem;
-    font-weight: 700;
+    font-family: var(--font-serif);
+    font-size: 1.85rem;
+    line-height: 1.15;
+    font-weight: 400;
+    letter-spacing: -0.01em;
   }
-  .meta a {
-    text-decoration: underline;
-    text-decoration-color: #fff3;
+  .artist {
+    margin-top: 2px;
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 1.2rem;
+    line-height: 1.35;
+    color: var(--ink-muted);
+  }
+  .album {
+    margin-top: 6px;
+    font-size: 0.85rem;
+    color: var(--ink-muted);
   }
   .small {
     font-size: 0.8rem;
   }
   .seek {
-    padding-top: 8px;
+    padding-top: 12px;
   }
+  /* Progress: a 2px hairline track with a brass fill; the thumb is a small ink dot. */
   .seek input {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
     width: 100%;
+    height: 32px;
     padding: 0;
     border: 0;
     background: none;
-    accent-color: var(--accent);
-    height: 32px;
+    outline: none;
+    cursor: pointer;
+  }
+  .seek input::-webkit-slider-runnable-track {
+    height: 2px;
+    background: linear-gradient(to right, var(--brass) var(--p, 0%), var(--hairline) var(--p, 0%));
+  }
+  .seek input::-moz-range-track {
+    height: 2px;
+    background: var(--hairline);
+  }
+  .seek input::-moz-range-progress {
+    height: 2px;
+    background: var(--brass);
+  }
+  .seek input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 12px;
+    height: 12px;
+    margin-top: -5px;
+    border-radius: 50%;
+    background: var(--ink);
+    border: 0;
+  }
+  .seek input::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--ink);
+    border: 0;
+  }
+  .seek input:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--brass) 40%, transparent);
   }
   .times {
     display: flex;
     justify-content: space-between;
+    margin-top: -4px;
+    font-size: 0.78rem;
+    color: var(--ink-faint);
     font-variant-numeric: tabular-nums;
   }
   .controls {
@@ -355,8 +437,8 @@
     width: 72px;
     height: 72px;
     border-radius: 50%;
-    background: var(--text);
-    color: var(--bg);
+    background: var(--ink);
+    color: var(--ground);
     display: grid;
     place-items: center;
   }
@@ -373,8 +455,7 @@
     padding: 0 8px;
   }
   .queue h2 {
-    font-size: 1.2rem;
-    margin: 8px 0;
+    margin: 12px 0;
   }
   .queue ol {
     list-style: none;
@@ -390,8 +471,12 @@
     opacity: 0.5;
   }
   .queue li.now .q-text > :first-child {
-    color: var(--accent);
-    font-weight: 600;
+    text-decoration: underline 2px var(--brass);
+    text-underline-offset: 5px;
+  }
+  .q-text > :first-child {
+    font-family: var(--font-serif);
+    font-size: 1.05rem;
   }
   .q-main {
     flex: 1;
@@ -413,5 +498,64 @@
   }
   .icon-btn:disabled {
     opacity: 0.3;
+  }
+
+  /* TV: the hero layout. Art on the left at 73% of the screen height, a quiet caption
+     column to its right; the label aligns with the art's top, everything else its bottom. */
+  :global(html[data-tv]) .np {
+    --art: 73vh;
+    max-width: none;
+    display: grid;
+    grid-template-columns: var(--art) minmax(0, 600px);
+    grid-template-rows: auto 1fr auto auto auto;
+    grid-template-areas: 'stage header' 'stage .' 'stage meta' 'stage seek' 'stage controls';
+    column-gap: 7.5vw;
+    align-content: center;
+    padding: calc((100vh - var(--art)) / 2) 5vw calc((100vh - var(--art)) / 2) 10vw;
+  }
+  :global(html[data-tv]) .np > header {
+    grid-area: header;
+    align-self: start;
+  }
+  :global(html[data-tv]) .from {
+    text-align: left;
+    font-size: 1.1rem;
+  }
+  :global(html[data-tv]) .np > header .icon-btn:first-child {
+    order: 2;
+  }
+  :global(html[data-tv]) .stage,
+  :global(html[data-tv]) .queue {
+    grid-area: stage;
+    width: var(--art);
+    height: var(--art);
+    padding: 0;
+    margin: 0;
+  }
+  :global(html[data-tv]) .meta {
+    grid-area: meta;
+  }
+  :global(html[data-tv]) .seek {
+    grid-area: seek;
+  }
+  :global(html[data-tv]) .controls {
+    grid-area: controls;
+    justify-content: flex-start;
+    gap: 16px;
+    padding-top: 24px;
+  }
+  :global(html[data-tv]) .title {
+    font-size: 3.3vw;
+  }
+  :global(html[data-tv]) .artist {
+    font-size: 1.9vw;
+  }
+  :global(html[data-tv]) .album,
+  :global(html[data-tv]) .times {
+    font-size: 1.35vw;
+  }
+  :global(html[data-tv]) .wash {
+    -webkit-mask-image: radial-gradient(ellipse 60% 70% at 30% 50%, #000 0%, transparent 100%);
+    mask-image: radial-gradient(ellipse 60% 70% at 30% 50%, #000 0%, transparent 100%);
   }
 </style>

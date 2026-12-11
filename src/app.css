@@ -1,21 +1,101 @@
+/* Gallery Wall design language: the art is the picture; everything else is a quiet,
+   warm-neutral caption beside it. One accent (brass) for progress and selection only. */
+
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('./assets/fonts/newsreader-latin-wght-normal.woff2') format('woff2-variations');
+}
+@font-face {
+  font-family: 'Newsreader';
+  font-style: italic;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('./assets/fonts/newsreader-latin-wght-italic.woff2') format('woff2-variations');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./assets/fonts/inter-latin-wght-normal.woff2') format('woff2-variations');
+}
+
+/* Night (default): evening and dark rooms. */
 :root {
   color-scheme: dark;
-  --bg: #101418;
-  --surface: #1a2027;
-  --surface-2: #232b34;
-  --text: #e8eaed;
-  --muted: #9aa4ae;
-  --accent: #00a4dc;
-  --accent-2: #aa5cc3;
-  --danger: #ef5350;
-  --radius: 10px;
+  --ground: #0e0d0c;
+  --raised: #171513;
+  --raised-2: #211e1b;
+  --hairline: #2a2622;
+  --edge: #ffffff14;
+  --ink: #ece6da;
+  --ink-muted: #a39a8b;
+  --ink-faint: #8a8174;
+  --brass: #b79b6a;
+  --danger: #e08a74;
+  --shadow-art: 0 40px 120px -24px rgb(0 0 0 / 0.7);
+  --shadow-art-lift: 0 56px 140px -24px rgb(0 0 0 / 0.8);
+  --scrim: rgb(0 0 0 / 0.6);
+  --wash-opacity: 0.14;
+
+  --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --radius-art: 2px;
+  --radius-card: 8px;
+  --ease-gallery: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --dur-art-in: 1400ms;
+  --dur-meta-in: 900ms;
+  --dur-wash: 3000ms;
+  --dur-ui: 240ms;
+
+  /* Older names, kept so every component reads the new palette. */
+  --bg: var(--ground);
+  --surface: var(--raised);
+  --surface-2: var(--raised-2);
+  --text: var(--ink);
+  --muted: var(--ink-muted);
+  --accent: var(--brass);
+  --radius: var(--radius-card);
+
   --nav-h: 60px;
   --mini-h: 64px;
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-sans);
+  font-feature-settings: 'cv11', 'ss01';
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Linen: bright rooms and daytime. Chosen in Settings, or follows the system. */
+:root[data-theme='linen'] {
+  color-scheme: light;
+  --ground: #efe9df;
+  --raised: #e6dfd2;
+  --raised-2: #ddd5c6;
+  --hairline: #cfc6b6;
+  --edge: #00000014;
+  --ink: #1c1814;
+  --ink-muted: #5e564a;
+  --ink-faint: #6b6254;
+  --brass: #7a5f30;
+  --danger: #9c3b26;
+  --shadow-art: 0 32px 80px -28px rgb(40 30 20 / 0.4);
+  --shadow-art-lift: 0 44px 100px -28px rgb(40 30 20 / 0.5);
+  --scrim: rgb(28 24 20 / 0.35);
+  --wash-opacity: 0.18;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-art-in: 200ms;
+    --dur-meta-in: 200ms;
+    --dur-wash: 0ms;
+    --dur-ui: 0ms;
+  }
 }
 
 * {
@@ -52,18 +132,26 @@ input,
 select {
   font: inherit;
   font-size: 16px; /* prevents iOS zoom on focus */
-  color: var(--text);
-  background: var(--surface-2);
-  border: 1px solid #333d48;
-  border-radius: 8px;
+  color: var(--ink);
+  background: var(--raised);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
   padding: 12px;
   width: 100%;
 }
 
 input:focus,
 select:focus {
-  outline: 2px solid var(--accent);
-  outline-offset: -1px;
+  outline: 0;
+  border-color: var(--brass);
+}
+
+::placeholder {
+  color: var(--ink-faint);
+}
+
+::selection {
+  background: var(--hairline);
 }
 
 .btn {
@@ -73,14 +161,18 @@ select:focus {
   gap: 8px;
   min-height: 44px;
   padding: 0 18px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  font-weight: 600;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--hairline);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  transition: opacity var(--dur-ui) var(--ease-gallery), border-color var(--dur-ui) var(--ease-gallery);
 }
 
+/* Brass never sits behind text: the primary button is ink on the wall. */
 .btn.primary {
-  background: var(--accent);
-  color: #001c27;
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--ground);
 }
 
 .btn:disabled {
@@ -101,7 +193,7 @@ select:focus {
 }
 
 .on {
-  color: var(--accent);
+  color: var(--brass);
 }
 
 .page {
@@ -111,8 +203,27 @@ select:focus {
 }
 
 .page-title {
-  font-size: 1.6rem;
-  margin: 8px 0 12px;
+  font-family: var(--font-serif);
+  font-size: 2rem;
+  line-height: 1.15;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  margin: 8px 0 16px;
+}
+
+/* The small tracked-out caps line ("NOW PLAYING", section heads). */
+.label {
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  line-height: 1.4;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.serif {
+  font-family: var(--font-serif);
 }
 
 .muted {
@@ -141,31 +252,40 @@ select:focus {
   padding: 48px 0;
 }
 
+/* Loading: a brass dot that breathes. Nothing spins. */
 .spinner {
-  width: 28px;
-  height: 28px;
-  border: 3px solid var(--surface-2);
-  border-top-color: var(--accent);
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
-  animation: spin 0.8s linear infinite;
+  background: var(--brass);
+  animation: breathe 1.6s var(--ease-gallery) infinite alternate;
 }
 
-@keyframes spin {
+@keyframes breathe {
+  from {
+    opacity: 0.2;
+  }
   to {
-    transform: rotate(360deg);
+    opacity: 1;
   }
 }
 
 .section-title {
-  font-size: 1.1rem;
-  margin: 24px 0 10px;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  line-height: 1.4;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin: 32px 0 12px;
 }
 
 /* Bottom sheets (track menu, playlist picker) */
 .scrim {
   position: fixed;
   inset: 0;
-  background: rgb(0 0 0 / 0.5);
+  background: var(--scrim);
   z-index: 50;
   display: flex;
   align-items: flex-end;
@@ -177,8 +297,9 @@ select:focus {
   max-width: 520px;
   max-height: 85dvh;
   overflow-y: auto;
-  background: var(--surface);
-  border-radius: 16px 16px 0 0;
+  background: var(--raised);
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  border-top: 1px solid var(--hairline);
   padding: 12px 8px calc(12px + var(--safe-b));
 }
 
@@ -187,7 +308,7 @@ select:focus {
   gap: 12px;
   align-items: center;
   padding: 4px 8px 12px;
-  border-bottom: 1px solid var(--surface-2);
+  border-bottom: 1px solid var(--hairline);
   margin-bottom: 4px;
 }
 
@@ -202,7 +323,7 @@ select:focus {
 }
 
 .sheet [role='menuitem']:active {
-  background: var(--surface-2);
+  background: var(--raised-2);
 }
 
 .sheet [role='menuitem']:disabled {
@@ -237,12 +358,12 @@ html[data-tv] [tabindex] {
 
 /* A big, obvious ring on whatever the remote is pointing at. */
 html[data-tv] :is(a, button, input, select, textarea, [tabindex]):focus {
-  outline: 4px solid var(--accent);
+  outline: 3px solid var(--brass);
   outline-offset: 4px;
 }
 
 html[data-tv] :is(a.card, .row .main, .btn):focus {
-  background: var(--surface-2);
+  background: var(--raised);
 }
 
 html[data-tv] .btn,
@@ -257,6 +378,7 @@ html[data-tv] .icon-btn {
 
 html[data-tv] .sheet {
   max-width: 640px;
-  border-radius: 20px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--hairline);
   margin-bottom: 40px;
 }

@@ -3,6 +3,8 @@
   import { onDestroy } from 'svelte';
   import { setSession } from '../lib/session.svelte';
   import { enterDemo } from '../lib/demo';
+  import Logo from '../components/Logo.svelte';
+  import { APP_NAME, TAGLINE } from '../lib/brand';
 
   let server = $state(localStorage.getItem('jf.lastServer') ?? '');
   let username = $state('');
@@ -82,8 +84,9 @@
 </script>
 
 <main class="login">
-  <img src="/icons/icon.svg" alt="" width="72" height="72" />
-  <h1>Jellyfin Music</h1>
+  <Logo size={96} />
+  <h1>{APP_NAME}</h1>
+  <p class="tagline">{TAGLINE}</p>
   {#if qc}
     <section class="qc" aria-live="polite">
       <p class="muted">On a device already signed in to Jellyfin, open your profile, then <b>Quick Connect</b>, and enter this code:</p>
@@ -115,7 +118,17 @@
     text-align: center;
   }
   h1 {
-    margin: 12px 0 24px;
+    font-family: var(--font-serif);
+    font-size: 2.2rem;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    margin: 12px 0 4px;
+  }
+  .tagline {
+    margin: 0 0 32px;
+    font-family: var(--font-serif);
+    font-style: italic;
+    color: var(--ink-muted);
   }
   form {
     display: grid;
@@ -136,7 +149,7 @@
   .code {
     margin: 4px 0;
     font-size: 2.6rem;
-    font-weight: 700;
+    font-weight: 500;
     letter-spacing: 0.18em;
     font-variant-numeric: tabular-nums;
   }

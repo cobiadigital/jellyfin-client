@@ -1,11 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#aa5cc3"/>
-      <stop offset="1" stop-color="#00a4dc"/>
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" fill="#101418"/>
-  <circle cx="256" cy="256" r="170" fill="url(#g)"/>
-  <path d="M220 170v130a42 42 0 1 0 24 38V214l84-20v78a42 42 0 1 0 24 38V150z" fill="#101418"/>
+  <!-- Isurus: a tilted jellyfish bell over four notes (B, C, B, D). Gallery Wall colors. -->
+  <rect width="512" height="512" fill="#0e0d0c"/>
+  <g transform="translate(76 70) scale(3)">
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M52.87 26.05L24.11 74.67Q18 85 29.64 82.08L90.36 66.92Q102 64 94.28 54.81L69 24.72Q60 14 52.87 26.05Z" stroke="#ece6da" stroke-width="6"/>
+      <path d="M30 89V104M60 81.5V99M75 77.75V104M90 74V89" stroke="#b79b6a" stroke-width="6"/>
+    </g>
+    <polygon points="60,39 44,66 76,58" fill="#ece6da" stroke="#ece6da" stroke-width="8" stroke-linejoin="round"/>
+    <g fill="#b79b6a">
+      <circle cx="30" cy="104" r="5.5"/>
+      <circle cx="60" cy="99" r="4"/>
+      <circle cx="75" cy="104" r="4"/>
+      <circle cx="90" cy="89" r="7.5"/>
+    </g>
+  </g>
 </svg>

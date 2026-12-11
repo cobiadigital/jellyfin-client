@@ -118,7 +118,8 @@
     flex-direction: column;
   }
   .title {
-    font-weight: 600;
+    font-family: var(--font-serif);
+    font-size: 1.08rem;
   }
   .small {
     font-size: 0.8rem;

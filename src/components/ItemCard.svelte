@@ -30,16 +30,22 @@
     display: block;
     min-width: 0;
   }
+  /* Hung, not displayed: square corners and a soft shadow straight down. */
+  .card :global(.art:not(.round)) {
+    box-shadow: 0 14px 28px -16px rgb(0 0 0 / 0.55);
+  }
   .name {
-    margin-top: 6px;
-    font-size: 0.92rem;
-    font-weight: 600;
+    margin-top: 10px;
+    font-family: var(--font-serif);
+    font-size: 1.02rem;
+    line-height: 1.3;
   }
   .sub {
-    font-size: 0.8rem;
+    margin-top: 1px;
+    font-size: 0.78rem;
   }
   .dl {
-    color: var(--accent);
+    color: var(--ink-muted);
     vertical-align: -2px;
   }
 </style>

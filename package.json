@@ -1,7 +1,7 @@
 {
   "name": "jellyfin-client",
   "private": true,
-  "version": "0.1.67",
+  "version": "0.2.70",
   "type": "module",
   "scripts": {
     "dev": "vite",
