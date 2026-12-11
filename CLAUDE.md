@@ -52,6 +52,12 @@ Stack: Vite, Svelte 5 (runes), TypeScript, `idb`, and a hand-written service wor
 - The player reads downloaded audio as a blob object URL rather than routing it through the service worker (avoids iOS range-request issues).
 - iOS blocks `audio.play()` after an `await` outside a user gesture. Keep the streaming path synchronous inside tap handlers.
 
+## Versioning (required)
+
+- Every PR sets `version` in `package.json` (and `package-lock.json`, e.g. `npm version 0.1.<n> --no-git-tag-version`) to `0.<minor>.<PR number>`. The current minor is `1`, so PR 67 is `0.1.67`. Open the PR first to learn its number, then push the version commit.
+- Settings > About shows this version, so keep it accurate.
+- If a change seems big enough for a minor bump (`0.2.<PR number>`), ask the owner first and only bump once they approve.
+
 ## Before opening a PR
 
 Run these and make sure they pass:
