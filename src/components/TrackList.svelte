@@ -6,6 +6,8 @@
   import { duration, artistLine } from '../lib/format';
   import { href } from '../lib/router.svelte';
   import { pushBack, remoteMenu } from '../lib/remote.svelte';
+  import { swipeRight } from '../lib/swipe';
+  import { showToast } from '../lib/toast.svelte';
   import Artwork from './Artwork.svelte';
   import Icon from './Icon.svelte';
   import PlaylistPicker from './PlaylistPicker.svelte';
@@ -29,7 +31,9 @@
     {#if multiDisc && !showArt && (i === 0 || tracks[i - 1].ParentIndexNumber !== track.ParentIndexNumber)}
       <li class="disc muted">Disc {track.ParentIndexNumber ?? 1}</li>
     {/if}
-    <li class="row" class:now={playingId === track.Id} use:remoteMenu={() => (menuFor = track)}>
+    <li class="row" class:now={playingId === track.Id} use:remoteMenu={() => (menuFor = track)} use:swipeRight={{ onSwipe: () => (addToQueue([track]), showToast('Added to queue')) }}>
+      <span class="swipe-hint" aria-hidden="true"><Icon name="queueAdd" /></span>
+      <div class="slide">
       <button class="main" onclick={() => playTracks(tracks, i)}>
         {#if showArt}
           <span class="thumb"><Artwork item={track} size={96} /></span>
@@ -46,6 +50,7 @@
         <span class="dur muted">{duration(ticksToSeconds(track.RunTimeTicks))}</span>
       </button>
       <button class="icon-btn" aria-label="More options" onclick={() => (menuFor = track)}><Icon name="more" /></button>
+      </div>
     </li>
   {/each}
 </ol>
@@ -93,8 +98,25 @@
     padding: 14px 0 4px;
   }
   .row {
+    position: relative;
     display: flex;
     align-items: center;
+    touch-action: pan-y;
+  }
+  .slide {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+  }
+  .swipe-hint {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    margin-top: -12px;
+    opacity: 0;
+    color: var(--accent);
+    pointer-events: none;
   }
   .main {
     flex: 1;
