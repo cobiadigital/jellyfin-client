@@ -246,11 +246,12 @@ async function filteredAlbums(term: string, sort: LibrarySort, order: SortOrder)
 /**
  * One page of the full library listing for the local index. Goes straight to the network
  * (no response cache) and asks for light fields only. `since` limits albums, songs and
- * playlists to items saved after that ISO time.
+ * playlists to items saved after that ISO time; `newest` lists the most recently added first.
  */
-export function catalogPage(type: CatalogType, startIndex: number, limit: number, since?: string) {
+export function catalogPage(type: CatalogType, startIndex: number, limit: number, since?: string, newest = false) {
   const s = requireSession();
-  const base = { userId: s.userId, StartIndex: startIndex, Limit: limit, SortBy: 'SortName', EnableTotalRecordCount: true, ImageTypeLimit: 1, EnableImageTypes: 'Primary' };
+  const sort = newest ? { SortBy: 'DateCreated,SortName', SortOrder: 'Descending' } : { SortBy: 'SortName' };
+  const base = { userId: s.userId, StartIndex: startIndex, Limit: limit, ...sort, EnableTotalRecordCount: true, ImageTypeLimit: 1, EnableImageTypes: 'Primary' };
   const fields = 'ChildCount,DateCreated,ProductionYear';
   const items = { ...base, Recursive: true, ...(since ? { MinDateLastSaved: since } : {}) };
   switch (type) {

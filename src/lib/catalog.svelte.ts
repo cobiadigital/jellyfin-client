@@ -10,14 +10,15 @@ import { auth } from './session.svelte';
 
 const TYPES: CatalogType[] = ['artist', 'album', 'playlist', 'genre', 'song'];
 const PAGE: Record<CatalogType, number> = { artist: 1000, genre: 1000, album: 1000, playlist: 1000, song: 2000 };
-const REFRESH_MS = 60 * 60 * 1000; // at most one background refresh per hour
-const FULL_MS = 7 * 24 * 60 * 60 * 1000; // a full sweep at least weekly, to notice removals
+const MIN_GAP_MS = 2 * 60 * 1000; // after the check on app load, refocus/online checks at most this often
+const NEWEST = 100; // artists and genres can't be filtered by date: look at this many of the newest
 const META_KEY = 'catalog:meta';
 const RESULT_CAP = 300;
 
 interface TypeMeta {
   complete: boolean;
   cursor: number; // next StartIndex of an unfinished full sweep
+  skew?: number; // server count minus local count after the last full sweep, so a steady gap doesn't force re-reads
 }
 
 interface Meta {
@@ -37,6 +38,7 @@ export const catalog = $state<{ status: 'idle' | 'syncing' | 'offline' | 'error'
 const mem: Record<CatalogType, Map<string, CatalogRecord>> = { artist: new Map(), album: new Map(), playlist: new Map(), genre: new Map(), song: new Map() };
 let loaded: Promise<Meta | null> | undefined;
 let running = false;
+let lastCheck = 0; // in memory, so every app load checks once
 let changes = 0; // bumped on every write to `mem`, so sorted listings know when to rebuild
 let epoch = 0; // bumped by clearCatalog so a sync in flight stops writing
 
@@ -163,6 +165,7 @@ async function sweep(type: CatalogType, meta: Meta, guard: () => void) {
     const done = !page.Items.length || t.cursor >= page.TotalRecordCount;
     if (done) await dropStale(type, meta.syncId);
     if (done) {
+      t.skew = page.TotalRecordCount - mem[type].size;
       t.complete = true;
       t.cursor = 0;
     }
@@ -172,19 +175,22 @@ async function sweep(type: CatalogType, meta: Meta, guard: () => void) {
   }
 }
 
-/** Albums and songs: pull only what changed since the last sync, falling back to a sweep. */
+/**
+ * Add what's new without re-reading everything. Albums, songs and playlists ask for items saved
+ * since the last check; artists and genres, which the server can't filter by date, look at the
+ * newest few. If the local count still differs from the server's afterwards (something was
+ * deleted, or more changed than one page holds), that one type is re-read in full.
+ */
 async function refreshType(type: CatalogType, meta: Meta, guard: () => void) {
-  const known = mem[type].size;
+  const byDate = type === 'album' || type === 'song' || type === 'playlist';
   const since = new Date(meta.lastSync - 60_000).toISOString();
-  if (type === 'album' || type === 'song') {
-    const changed = await catalogPage(type, 0, PAGE[type], since);
+  const page = byDate ? await catalogPage(type, 0, PAGE[type], since) : await catalogPage(type, 0, NEWEST, undefined, true);
+  guard();
+  if (!byDate || page.TotalRecordCount <= PAGE[type]) {
+    if (page.Items.length) await putPage(page.Items.map((it) => toRecord(type, it, meta.syncId)));
+    const total = byDate ? (await catalogPage(type, 0, 0)).TotalRecordCount : page.TotalRecordCount;
     guard();
-    if (changed.TotalRecordCount <= PAGE[type] && changed.TotalRecordCount <= Math.max(50, known * 0.2)) {
-      if (changed.Items.length) await putPage(changed.Items.map((it) => toRecord(type, it, meta.syncId)));
-      const total = (await catalogPage(type, 0, 0)).TotalRecordCount;
-      guard();
-      if (total === mem[type].size) return;
-    }
+    if (total - (meta.types[type].skew ?? 0) === mem[type].size) return;
   }
   meta.types[type].cursor = 0;
   await sweep(type, meta, guard);
@@ -214,16 +220,16 @@ export async function syncCatalog(force = false) {
     guard();
     const now = Date.now();
     const built = TYPES.every((t) => meta.types[t].complete);
-    if (built && !force && now - meta.lastSync < REFRESH_MS) return;
+    if (built && !force && now - lastCheck < MIN_GAP_MS) return;
+    lastCheck = now;
     catalog.status = 'syncing';
-    // A first build, a forced sync and a weekly pass all re-read everything, which also lets
-    // items removed on the server drop out. Otherwise only look for changes.
-    const full = !built || force || now - meta.lastFull > FULL_MS;
+    // A first build and Sync now re-read everything. Otherwise only look for what's new.
+    const full = !built || force;
     if (built || !meta.syncId) meta.syncId = crypto.randomUUID(); // an unfinished build resumes under its old id
     if (built && full) for (const t of TYPES) meta.types[t] = { complete: false, cursor: 0 };
     for (const type of ['artist', 'genre', 'playlist', 'album', 'song'] as const) {
       if (!built && meta.types[type].complete) continue; // finished before an earlier interruption
-      if (built && !full && (type === 'album' || type === 'song')) await refreshType(type, meta, guard);
+      if (built && !full) await refreshType(type, meta, guard);
       else await sweep(type, meta, guard);
     }
     meta.lastSync = now;
@@ -244,7 +250,7 @@ export async function syncCatalog(force = false) {
 
 let watching = false;
 
-/** Sync now, and again when the connection returns or the app is reopened (rate limited). */
+/** Check now (app load), and again when the connection returns or the app is reopened (rate limited). */
 export function startCatalogSync() {
   syncCatalog();
   if (watching) return;
