@@ -4,6 +4,7 @@
   import { artistLine } from '../lib/format';
   import { bytes } from '../lib/format';
   import { isDemo } from '../lib/session.svelte';
+  import { playTracks } from '../lib/player.svelte';
   import { href } from '../lib/router.svelte';
   import Artwork from '../components/Artwork.svelte';
   import Icon from '../components/Icon.svelte';
@@ -75,13 +76,13 @@
       {#each rows as row (row.id)}
         <li>
           {#if row.id === SAVED_ID}
-            <div class="main">
+            <a class="main" href={href('playlist', SAVED_ID)}>
               <span class="thumb"><Artwork item={undefined} size={96} fallback="downloaded" /></span>
               <span class="text">
                 <span class="ellipsis">Saved songs</span>
                 <span class="muted small ellipsis">{row.trackIds.length} tracks · {bytes(row.bytes)}</span>
               </span>
-            </div>
+            </a>
           {:else}
             <a class="main" href={href(row.item.Type === 'Playlist' ? 'playlist' : 'album', row.id)}>
               <span class="thumb"><Artwork item={row.item} size={96} /></span>
@@ -104,15 +105,15 @@
     <h2 class="section-title">Cached songs</h2>
     <p class="muted small">Saved automatically from streaming and removed when space is needed. Tap <Icon name="download" size={14} /> to keep one as a download.</p>
     <ul class="list">
-      {#each cached as row (row.id)}
+      {#each cached as row, i (row.id)}
         <li>
-          <div class="main">
+          <button class="main" onclick={() => playTracks(cached.map((r) => r.track), i)}>
             <span class="thumb"><Artwork item={row.track} size={96} /></span>
             <span class="text">
               <span class="ellipsis">{row.track.Name}</span>
               <span class="muted small ellipsis">{artistLine(row.track)} · {bytes(row.bytes)}</span>
             </span>
-          </div>
+          </button>
           <button class="icon-btn" aria-label="Keep as download" onclick={() => persistCached(row.track)}><Icon name="download" /></button>
           <button class="icon-btn" aria-label="Remove from cache" onclick={() => dropCached(row.id)}><Icon name="delete" /></button>
         </li>
@@ -169,6 +170,14 @@
     align-items: center;
     gap: 12px;
     padding: 8px 0;
+  }
+  button.main {
+    background: none;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
   }
   .thumb {
     width: 52px;
