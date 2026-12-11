@@ -37,6 +37,7 @@ export const catalog = $state<{ status: 'idle' | 'syncing' | 'offline' | 'error'
 const mem: Record<CatalogType, Map<string, CatalogRecord>> = { artist: new Map(), album: new Map(), playlist: new Map(), genre: new Map(), song: new Map() };
 let loaded: Promise<Meta | null> | undefined;
 let running = false;
+let changes = 0; // bumped on every write to `mem`, so sorted listings know when to rebuild
 let epoch = 0; // bumped by clearCatalog so a sync in flight stops writing
 
 const scopeOf = () => (auth.session && !auth.session.demo ? `${auth.session.server}|${auth.session.userId}` : '');
@@ -77,6 +78,7 @@ function load(): Promise<Meta | null> {
       mem[type].clear();
       for (const r of await store.getAllFromIndex('catalog', 'byType', type)) mem[type].set(r.id, r);
     }
+    changes++;
     return meta;
   })();
   return loaded;
@@ -87,6 +89,7 @@ async function clearStore() {
   await store.clear('catalog');
   await store.delete('state', META_KEY);
   for (const type of TYPES) mem[type].clear();
+  changes++;
 }
 
 /** Drop the whole index (Settings, logout). Any sync in progress notices and stops. */
@@ -128,6 +131,7 @@ async function putPage(records: CatalogRecord[]) {
   const tx = (await db()).transaction('catalog', 'readwrite');
   await Promise.all([...records.map((r) => tx.store.put(r)), tx.done]);
   for (const r of records) mem[r.type].set(r.id, r);
+  changes++;
 }
 
 async function dropStale(type: CatalogType, syncId: string) {
@@ -137,6 +141,7 @@ async function dropStale(type: CatalogType, syncId: string) {
     await Promise.all([...stale.slice(i, i + 500).map((id) => tx.store.delete(id)), tx.done]);
   }
   for (const id of stale) mem[type].delete(id);
+  if (stale.length) changes++;
 }
 
 const yieldToUi = () => new Promise<void>((r) => setTimeout(r, 0));
@@ -320,6 +325,38 @@ export async function filterCatalog(kind: LibraryKind, term: string, sort: Libra
   const dir = order === 'Descending' ? -1 : 1;
   const hits = find(type, term, RESULT_CAP).sort((a, b) => dir * key(a).localeCompare(key(b)));
   return { Items: hits.map(toItem), TotalRecordCount: hits.length, StartIndex: 0 };
+}
+
+// Close to Jellyfin's SortName: ignore case, accents and a leading article, and order numbers naturally.
+const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+const sortName = (r: CatalogRecord) => r.n.replace(/^(the|a|an) /, '');
+
+let sorted: { key: string; list: CatalogRecord[] } | undefined;
+
+/**
+ * One page of an unfiltered library tab, read from the local index so it shows without waiting
+ * on the network. Null until that type has been fully indexed at least once; after that a
+ * refresh in progress keeps serving the copy already stored.
+ */
+export async function listCatalog(kind: LibraryKind, sort: LibrarySort, order: SortOrder, offset: number, limit: number) {
+  const meta = await load();
+  const type = KIND_TYPE[kind];
+  if (!meta || !mem[type].size || !(meta.types[type].complete || meta.lastFull > 0)) return null;
+  const key = `${type}|${sort}|${order}|${changes}`;
+  if (sorted?.key !== key) {
+    const name = (a: CatalogRecord, b: CatalogRecord) => collator.compare(sortName(a), sortName(b));
+    const by: (a: CatalogRecord, b: CatalogRecord) => number =
+      sort === 'artist'
+        ? (a, b) => collator.compare(a.artist ?? '', b.artist ?? '') || name(a, b)
+        : sort === 'released'
+          ? (a, b) => (a.year ?? 0) - (b.year ?? 0) || name(a, b)
+          : sort === 'added'
+            ? (a, b) => (a.added ?? '').localeCompare(b.added ?? '') || name(a, b)
+            : name;
+    const dir = order === 'Descending' ? -1 : 1;
+    sorted = { key, list: [...mem[type].values()].sort((a, b) => dir * by(a, b)) };
+  }
+  return { Items: sorted.list.slice(offset, offset + limit).map(toItem), TotalRecordCount: sorted.list.length, StartIndex: offset };
 }
 
 // ---------- Settings ----------

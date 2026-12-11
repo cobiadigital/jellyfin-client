@@ -35,7 +35,8 @@ Stack: Vite, Svelte 5 (runes), TypeScript, `idb`, and a hand-written service wor
 | `src/lib/jellyfin.ts` | Jellyfin API client, stream/download/image URLs |
 | `src/lib/session.svelte.ts` | Auth session and settings (localStorage) |
 | `src/lib/db.ts` | IndexedDB schema (`api`, `downloads`, `collections`, `state`) |
-| `src/lib/cache.ts` | Network-first JSON with an IndexedDB fallback for offline browsing |
+| `src/lib/cache.ts` | JSON responses cached in IndexedDB; the stored copy is shown offline or when the network is slow |
+| `src/lib/catalog.svelte.ts` | Local index of the whole catalog (delta-synced); unfiltered library tabs and filters read from it |
 | `src/lib/downloads.svelte.ts` | Offline audio: bytes in Cache Storage `audio-v1`, metadata in IndexedDB |
 | `src/lib/player.svelte.ts` | Audio element, queue, shuffle/repeat, Media Session, queue persistence |
 | `src/lib/router.svelte.ts` | Hash router (`#/album/<id>`) |
