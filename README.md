@@ -1,4 +1,4 @@
-# Drift (Jellyfin music PWA)
+# Isurus (Jellyfin music PWA)
 
 A Finamp-style music player for [Jellyfin](https://jellyfin.org), built as an installable Progressive Web App with offline downloads.
 

@@ -1,7 +1,7 @@
 {
-  "name": "Drift",
-  "short_name": "Drift",
-  "description": "Drift: a music player for your Jellyfin library, with offline downloads.",
+  "name": "Isurus",
+  "short_name": "Isurus",
+  "description": "Isurus: a music player for your Jellyfin library, with offline downloads.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

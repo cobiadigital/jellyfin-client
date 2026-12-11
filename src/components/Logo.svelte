@@ -1,5 +1,5 @@
 <script lang="ts">
-  /** The Drift mark: a tilted jellyfish bell over four notes. Bell in ink, notes in brass. */
+  /** The Isurus mark: a tilted jellyfish bell over four notes. Bell in ink, notes in brass. */
   let { size = 72 }: { size?: number } = $props();
 </script>
 
