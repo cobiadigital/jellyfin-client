@@ -365,6 +365,17 @@ export async function listCatalog(kind: LibraryKind, sort: LibrarySort, order: S
   return { Items: sorted.list.slice(offset, offset + limit).map(toItem), TotalRecordCount: sorted.list.length, StartIndex: offset };
 }
 
+/** An album and its songs from the local index, so the album page can show without the network. */
+export async function catalogAlbum(id: string): Promise<{ item: Item; tracks: Item[] } | null> {
+  await load();
+  const album = mem.album.get(id);
+  if (!album) return null;
+  const songs = [...mem.song.values()].filter((r) => r.albumId === id);
+  if (!songs.length) return null;
+  songs.sort((a, b) => (a.disc ?? 1) - (b.disc ?? 1) || (a.track ?? 0) - (b.track ?? 0) || collator.compare(a.n, b.n));
+  return { item: toItem(album), tracks: songs.map(toItem) };
+}
+
 // ---------- Settings ----------
 
 export interface CatalogStats {

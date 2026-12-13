@@ -1,5 +1,6 @@
 <script lang="ts">
   import { albumTracks, getItem, playlistTracks, type Item } from '../lib/jellyfin';
+  import { catalogAlbum } from '../lib/catalog.svelte';
   import { dismissJob, downloadCollection, downloads, getCollection, removeCollection, SAVED_ID } from '../lib/downloads.svelte';
   import { playTracks, ticksToSeconds } from '../lib/player.svelte';
   import { duration } from '../lib/format';
@@ -24,6 +25,16 @@
     item = null;
     tracks = [];
     (async () => {
+      // Albums show straight away from the local index; the server's copy replaces it when it arrives.
+      let shown = false;
+      const indexed = kind === 'album' ? await catalogAlbum(target).catch(() => null) : null;
+      if (indexed && target === id) {
+        item = indexed.item;
+        tracks = indexed.tracks;
+        fromDownload = false;
+        loading = false;
+        shown = true;
+      }
       try {
         if (target === SAVED_ID) throw new Error('Saved songs only exist on this device'); // read straight from downloads
         const [it, tr] = await Promise.all([getItem(target), kind === 'album' ? albumTracks(target) : playlistTracks(target)]);
@@ -32,6 +43,7 @@
         tracks = tr;
         fromDownload = false;
       } catch (err) {
+        if (shown) return; // keep the indexed copy
         const local = await getCollection(target);
         if (target !== id) return;
         if (local) {
