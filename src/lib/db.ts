@@ -51,6 +51,7 @@ export interface CatalogRecord {
   added?: string;
   img?: string; // primary image tag (the album's, for songs)
   s: string; // id of the sync that last saw this record, used to drop removed items
+  members?: [string, string?][]; // playlists: [song id, PlaylistItemId] in order; absent until fetched
 }
 
 interface Schema extends DBSchema {

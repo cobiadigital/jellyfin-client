@@ -284,6 +284,12 @@ export async function albumTracks(albumId: string) {
   return r.Items;
 }
 
+/** A playlist's song ids in order, straight from the network with no fields, for the local index. */
+export async function playlistMembers(playlistId: string) {
+  const r = await request<ItemsResult>(`/Playlists/${playlistId}/Items?${qs({ userId: requireSession().userId, EnableImages: false })}`);
+  return r.Items;
+}
+
 export async function playlistTracks(playlistId: string) {
   const r = await get<ItemsResult>(`/Playlists/${playlistId}/Items`, { userId: requireSession().userId, Fields: TRACK_FIELDS });
   return r.Items;
