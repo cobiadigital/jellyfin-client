@@ -1,17 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Isurus: a tilted jellyfish bell over four notes (B, C, B, D). Gallery Wall colors. -->
+  <!-- Isurus: a mako fin cutting through a wave. Gallery Wall colors. -->
   <rect width="512" height="512" fill="#0e0d0c"/>
-  <g transform="translate(76 70) scale(3)">
-    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M52.87 26.05L24.11 74.67Q18 85 29.64 82.08L90.36 66.92Q102 64 94.28 54.81L69 24.72Q60 14 52.87 26.05Z" stroke="#ece6da" stroke-width="6"/>
-      <path d="M30 89V104M60 81.5V99M75 77.75V104M90 74V89" stroke="#b79b6a" stroke-width="6"/>
+  <g transform="translate(76 92) scale(3)">
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="6">
+      <path d="M24 80C42 62 56 36 80 14C74 38 77 62 96 80Z" stroke="#ece6da"/>
+      <path d="M12 94q12 -8 24 0t24 0t24 0t24 0" stroke="#b79b6a"/>
     </g>
-    <polygon points="60,39 44,66 76,58" fill="#ece6da" stroke="#ece6da" stroke-width="8" stroke-linejoin="round"/>
-    <g fill="#b79b6a">
-      <circle cx="30" cy="104" r="5.5"/>
-      <circle cx="60" cy="99" r="4"/>
-      <circle cx="75" cy="104" r="4"/>
-      <circle cx="90" cy="89" r="7.5"/>
-    </g>
+    <path d="M50 68C58 58 64 48 72 38C70 50 72 60 80 68Z" fill="#ece6da" stroke="#ece6da" stroke-width="4" stroke-linejoin="round"/>
   </g>
 </svg>

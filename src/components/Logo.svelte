@@ -1,34 +1,25 @@
 <script lang="ts">
-  /** The Isurus mark: a tilted jellyfish bell over four notes. Bell in ink, notes in brass. */
+  /** The Isurus mark: a mako fin cutting through a wave. Fin in ink, wave in brass. */
   let { size = 72 }: { size?: number } = $props();
 </script>
 
-<svg viewBox="0 0 120 120" width={size} height={size} aria-hidden="true">
+<svg viewBox="0 -4 120 120" width={size} height={size} aria-hidden="true">
   <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="6">
-    <path class="bell" d="M52.87 26.05L24.11 74.67Q18 85 29.64 82.08L90.36 66.92Q102 64 94.28 54.81L69 24.72Q60 14 52.87 26.05Z" />
-    <path class="notes" d="M30 89V104M60 81.5V99M75 77.75V104M90 74V89" />
+    <path class="fin" d="M24 80C42 62 56 36 80 14C74 38 77 62 96 80Z" />
+    <path class="wave" d="M12 94q12 -8 24 0t24 0t24 0t24 0" />
   </g>
-  <polygon class="core" points="60,39 44,66 76,58" stroke-width="8" stroke-linejoin="round" />
-  <g class="dots">
-    <circle cx="30" cy="104" r="5.5" />
-    <circle cx="60" cy="99" r="4" />
-    <circle cx="75" cy="104" r="4" />
-    <circle cx="90" cy="89" r="7.5" />
-  </g>
+  <path class="core" d="M50 68C58 58 64 48 72 38C70 50 72 60 80 68Z" stroke-width="4" stroke-linejoin="round" />
 </svg>
 
 <style>
-  .bell {
+  .fin {
     stroke: var(--ink);
   }
   .core {
     fill: var(--ink);
     stroke: var(--ink);
   }
-  .notes {
+  .wave {
     stroke: var(--brass);
-  }
-  .dots {
-    fill: var(--brass);
   }
 </style>
