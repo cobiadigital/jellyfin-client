@@ -1,7 +1,7 @@
 <script lang="ts">
   import { logout } from '../lib/jellyfin';
   import { auth, saveSettings, setSession, settings } from '../lib/session.svelte';
-  import { clearApiCache } from '../lib/cache';
+  import { apiCacheCount, clearApiCache } from '../lib/cache';
   import { catalog, catalogStats, clearCatalog, syncCatalog, type CatalogStats } from '../lib/catalog.svelte';
   import { bytes } from '../lib/format';
   import { clearQueue } from '../lib/player.svelte';
@@ -50,6 +50,16 @@
     catalog.version;
     catalogStats().then((s) => (stats = s));
   });
+
+  let cachedResponses = $state(0);
+  $effect(() => {
+    apiCacheCount().then((n) => (cachedResponses = n)).catch(() => {});
+  });
+
+  async function clearResponses() {
+    await clearApiCache();
+    cachedResponses = 0;
+  }
 
   async function clearIndex() {
     if (!confirm('Clear the library index? It will be rebuilt in the background.')) return;
@@ -109,6 +119,12 @@
       <div class="row">
         <button class="btn" disabled={catalog.status === 'syncing'} onclick={() => syncCatalog(true)}>Sync now</button>
         <button class="btn" disabled={catalog.status === 'syncing'} onclick={clearIndex}>Clear index</button>
+      </div>
+      <p class="muted small">
+        {cachedResponses.toLocaleString()} cached server {cachedResponses === 1 ? 'response' : 'responses'} (album, playlist and artist pages you've opened, kept 30 days).
+      </p>
+      <div class="row">
+        <button class="btn" disabled={!cachedResponses} onclick={clearResponses}>Clear cached responses</button>
       </div>
     </section>
   {/if}

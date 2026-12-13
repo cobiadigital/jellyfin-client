@@ -76,11 +76,20 @@ function load(): Promise<Meta | null> {
       meta = null;
     }
     const store = await db();
+    const legacy: CatalogRecord[] = [];
     for (const type of TYPES) {
       mem[type].clear();
-      for (const r of await store.getAllFromIndex('catalog', 'byType', type)) mem[type].set(r.id, r);
+      for (const r of await store.getAllFromIndex('catalog', 'byType', type)) {
+        if ('q' in r) legacy.push(r);
+        mem[type].set(r.id, derive(r));
+      }
     }
     changes++;
+    // Records saved before n and q were derived on load still carry them: rewrite those once, slimmer.
+    if (legacy.length) {
+      const tx = store.transaction('catalog', 'readwrite');
+      Promise.all([...legacy.map((r) => tx.store.put(slim(r))), tx.done]).catch(() => {});
+    }
     return meta;
   })();
   return loaded;
@@ -106,10 +115,23 @@ export async function clearCatalog() {
 
 // ---------- building ----------
 
+/** Fill in the fields that are worked out from the others rather than stored. */
+function derive(r: CatalogRecord): CatalogRecord {
+  r.n = normalize(r.name);
+  r.q = normalize([r.name, r.artist, r.album].filter(Boolean).join(' '));
+  return r;
+}
+
+/** The record as stored: without the derived n and q, which roughly a third of its size. */
+function slim(r: CatalogRecord) {
+  const { n: _n, q: _q, ...stored } = r;
+  return stored as CatalogRecord;
+}
+
 function toRecord(type: CatalogType, it: Item, syncId: string): CatalogRecord {
   const name = it.Name ?? '';
   const artist = type === 'song' ? (it.Artists?.[0] ?? it.AlbumArtist) : type === 'album' ? it.AlbumArtist : undefined;
-  const r: CatalogRecord = { id: it.Id, type, name, n: normalize(name), q: '', s: syncId };
+  const r: CatalogRecord = { id: it.Id, type, name, n: '', q: '', s: syncId };
   if (artist) r.artist = artist;
   if (type === 'song') {
     if (it.ArtistItems?.[0]) r.artistId = it.ArtistItems[0].Id;
@@ -125,8 +147,7 @@ function toRecord(type: CatalogType, it: Item, syncId: string): CatalogRecord {
   }
   if (it.DateCreated) r.added = it.DateCreated;
   if (it.ProductionYear) r.year = it.ProductionYear;
-  r.q = normalize([name, r.artist, r.album].filter(Boolean).join(' '));
-  return r;
+  return derive(r);
 }
 
 async function putPage(records: CatalogRecord[]) {
@@ -136,7 +157,7 @@ async function putPage(records: CatalogRecord[]) {
     if (prev?.members && prev.count === r.count) r.members = prev.members;
   }
   const tx = (await db()).transaction('catalog', 'readwrite');
-  await Promise.all([...records.map((r) => tx.store.put(r)), tx.done]);
+  await Promise.all([...records.map((r) => tx.store.put(slim(r))), tx.done]);
   for (const r of records) mem[r.type].set(r.id, r);
   changes++;
 }
@@ -205,7 +226,7 @@ const toMembers = (items: Item[]): [string, string?][] => items.map((t) => (t.Pl
 
 async function storeMembers(r: CatalogRecord, members: [string, string?][]) {
   const next = { ...r, members };
-  await (await db()).put('catalog', next);
+  await (await db()).put('catalog', slim(next));
   mem.playlist.set(r.id, next);
   changes++;
 }
@@ -441,7 +462,7 @@ export async function catalogStats(): Promise<CatalogStats> {
     let n = 0;
     let sample = 0;
     for (const r of mem[t].values()) {
-      sample += JSON.stringify(r).length;
+      sample += JSON.stringify(slim(r)).length;
       if (++n === 200) break;
     }
     size += n ? (sample / n) * mem[t].size : 0;
