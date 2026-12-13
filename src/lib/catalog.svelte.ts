@@ -1,5 +1,5 @@
 import { db, type CatalogRecord, type CatalogType } from './db';
-import { catalogPage, type Item, type LibraryKind, type LibrarySort, type SortOrder } from './jellyfin';
+import { catalogPage, playlistMembers, type Item, type LibraryKind, type LibrarySort, type SortOrder } from './jellyfin';
 import { auth } from './session.svelte';
 
 /**
@@ -130,6 +130,11 @@ function toRecord(type: CatalogType, it: Item, syncId: string): CatalogRecord {
 }
 
 async function putPage(records: CatalogRecord[]) {
+  // Keep a playlist's stored track list while its track count is unchanged; otherwise refetch it.
+  for (const r of records) {
+    const prev = r.type === 'playlist' ? mem.playlist.get(r.id) : undefined;
+    if (prev?.members && prev.count === r.count) r.members = prev.members;
+  }
   const tx = (await db()).transaction('catalog', 'readwrite');
   await Promise.all([...records.map((r) => tx.store.put(r)), tx.done]);
   for (const r of records) mem[r.type].set(r.id, r);
@@ -196,6 +201,25 @@ async function refreshType(type: CatalogType, meta: Meta, guard: () => void) {
   await sweep(type, meta, guard);
 }
 
+const toMembers = (items: Item[]): [string, string?][] => items.map((t) => (t.PlaylistItemId ? [t.Id, t.PlaylistItemId] : [t.Id]));
+
+async function storeMembers(r: CatalogRecord, members: [string, string?][]) {
+  const next = { ...r, members };
+  await (await db()).put('catalog', next);
+  mem.playlist.set(r.id, next);
+  changes++;
+}
+
+/** Fetch the track list of each playlist that doesn't have one stored (new or changed ones). */
+async function fillPlaylists(guard: () => void) {
+  for (const r of [...mem.playlist.values()]) {
+    if (r.members) continue;
+    const items = await playlistMembers(r.id);
+    guard();
+    await storeMembers(r, toMembers(items));
+  }
+}
+
 const label = (t: CatalogType) => ({ artist: 'Artists', album: 'Albums', playlist: 'Playlists', genre: 'Genres', song: 'Songs' })[t];
 
 /**
@@ -232,6 +256,7 @@ export async function syncCatalog(force = false) {
       if (built && !full) await refreshType(type, meta, guard);
       else await sweep(type, meta, guard);
     }
+    await fillPlaylists(guard);
     meta.lastSync = now;
     if (full) meta.lastFull = now;
     guard();
@@ -363,6 +388,38 @@ export async function listCatalog(kind: LibraryKind, sort: LibrarySort, order: S
     sorted = { key, list: [...mem[type].values()].sort((a, b) => dir * by(a, b)) };
   }
   return { Items: sorted.list.slice(offset, offset + limit).map(toItem), TotalRecordCount: sorted.list.length, StartIndex: offset };
+}
+
+/** An album and its songs from the local index, so the album page can show without the network. */
+export async function catalogAlbum(id: string): Promise<{ item: Item; tracks: Item[] } | null> {
+  await load();
+  const album = mem.album.get(id);
+  if (!album) return null;
+  const songs = [...mem.song.values()].filter((r) => r.albumId === id);
+  if (!songs.length) return null;
+  songs.sort((a, b) => (a.disc ?? 1) - (b.disc ?? 1) || (a.track ?? 0) - (b.track ?? 0) || collator.compare(a.n, b.n));
+  return { item: toItem(album), tracks: songs.map(toItem) };
+}
+
+/** A playlist and its songs from the local index, or null if its track list isn't stored or a song is missing. */
+export async function catalogPlaylist(id: string): Promise<{ item: Item; tracks: Item[] } | null> {
+  await load();
+  const pl = mem.playlist.get(id);
+  if (!pl?.members) return null;
+  const tracks: Item[] = [];
+  for (const [songId, pid] of pl.members) {
+    const song = mem.song.get(songId);
+    if (!song) return null;
+    tracks.push(pid ? { ...toItem(song), PlaylistItemId: pid } : toItem(song));
+  }
+  return { item: toItem(pl), tracks };
+}
+
+/** Save a playlist's track list as the server just returned it, so the next open is current. */
+export async function rememberPlaylist(id: string, tracks: Item[]) {
+  await load();
+  const pl = mem.playlist.get(id);
+  if (pl) await storeMembers(pl, toMembers(tracks)).catch(() => {});
 }
 
 // ---------- Settings ----------
