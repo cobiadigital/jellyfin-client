@@ -37,8 +37,8 @@ export interface CatalogRecord {
   id: string;
   type: CatalogType;
   name: string;
-  n: string; // normalized name, used for sorting and prefix ranking
-  q: string; // normalized search text (name plus artist, plus album for songs)
+  n: string; // normalized name, used for sorting and prefix ranking (derived on load, not stored)
+  q: string; // normalized search text: name plus artist, plus album for songs (derived on load, not stored)
   artist?: string;
   artistId?: string;
   album?: string;
@@ -55,7 +55,7 @@ export interface CatalogRecord {
 }
 
 interface Schema extends DBSchema {
-  api: { key: string; value: { key: string; data: unknown; savedAt: number } };
+  api: { key: string; value: { key: string; data: unknown; savedAt: number }; indexes: { bySaved: number } };
   downloads: { key: string; value: DownloadRecord; indexes: { byParent: string } };
   collections: { key: string; value: CollectionRecord };
   state: { key: string; value: unknown };
@@ -66,8 +66,8 @@ interface Schema extends DBSchema {
 let dbPromise: Promise<IDBPDatabase<Schema>> | undefined;
 
 export function db() {
-  dbPromise ??= openDB<Schema>('jellyfin-client', 3, {
-    upgrade(d, oldVersion) {
+  dbPromise ??= openDB<Schema>('jellyfin-client', 4, {
+    upgrade(d, oldVersion, _newVersion, tx) {
       if (oldVersion < 1) {
         d.createObjectStore('api', { keyPath: 'key' });
         d.createObjectStore('downloads', { keyPath: 'id' }).createIndex('byParent', 'parentId');
@@ -76,6 +76,7 @@ export function db() {
       }
       if (oldVersion < 2) d.createObjectStore('catalog', { keyPath: 'id' }).createIndex('byType', 'type');
       if (oldVersion < 3) d.createObjectStore('streamcache', { keyPath: 'id' });
+      if (oldVersion < 4) tx.objectStore('api').createIndex('bySaved', 'savedAt');
     },
   });
   return dbPromise;

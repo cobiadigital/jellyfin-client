@@ -4,7 +4,7 @@
   import { exitDemo, handleDemoLink } from './lib/demo';
   import { route, href } from './lib/router.svelte';
   import { startCatalogSync } from './lib/catalog.svelte';
-  import { initDownloads } from './lib/downloads.svelte';
+  import { initDownloads, requestPersistence } from './lib/downloads.svelte';
   import { initStreamCache } from './lib/streamcache.svelte';
   import { player, restoreQueue } from './lib/player.svelte';
   import type { LibraryKind } from './lib/jellyfin';
@@ -43,7 +43,11 @@
 
   // Build or refresh the local content index in the background whenever someone is signed in.
   $effect(() => {
-    if (auth.session && !auth.session.demo) untrack(startCatalogSync);
+    if (auth.session && !auth.session.demo) {
+      untrack(startCatalogSync);
+      // Ask the browser to keep the index, cache and downloads rather than clear them when space is low.
+      untrack(requestPersistence).catch(() => {});
+    }
   });
 
   onMount(() => {

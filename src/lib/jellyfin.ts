@@ -91,10 +91,10 @@ function qs(params: Record<string, string | number | boolean | undefined>) {
 }
 
 /** GET with an IndexedDB fallback, so screens you've visited still render offline. */
-function get<T>(path: string, params: Record<string, string | number | boolean | undefined> = {}) {
+function get<T>(path: string, params: Record<string, string | number | boolean | undefined> = {}, cache = true) {
   const s = requireSession();
   const full = `${path}?${qs(params)}`;
-  if (s.demo) return request<T>(full); // demo data is in memory: nothing to cache
+  if (s.demo || !cache) return request<T>(full); // demo data is in memory: nothing to cache
   return cachedJson<T>(`${s.userId}:${full}`, () => request<T>(full));
 }
 
@@ -194,6 +194,7 @@ const SORT_BY: Record<LibrarySort, string> = {
   artist: 'AlbumArtist,SortName',
 };
 
+/** Library tab pages. Not cached: once built, the local index (catalog.svelte.ts) serves these. */
 export function libraryPage(kind: LibraryKind, startIndex: number, limit = 60, sort: LibrarySort = 'name', order: SortOrder = 'Ascending', filter = '') {
   const s = requireSession();
   const term = filter.trim();
@@ -208,15 +209,15 @@ export function libraryPage(kind: LibraryKind, startIndex: number, limit = 60, s
   };
   switch (kind) {
     case 'albums':
-      return term ? filteredAlbums(term, sort, order) : get<ItemsResult>('/Items', { ...common, IncludeItemTypes: 'MusicAlbum', Recursive: true, Fields: LIST_FIELDS, ImageTypeLimit: 1, EnableImageTypes: 'Primary' });
+      return term ? filteredAlbums(term, sort, order) : get<ItemsResult>('/Items', { ...common, IncludeItemTypes: 'MusicAlbum', Recursive: true, Fields: LIST_FIELDS, ImageTypeLimit: 1, EnableImageTypes: 'Primary' }, false);
     case 'artists':
-      return get<ItemsResult>('/Artists/AlbumArtists', { ...common, Fields: LIST_FIELDS, ImageTypeLimit: 1, EnableImageTypes: 'Primary' });
+      return get<ItemsResult>('/Artists/AlbumArtists', { ...common, Fields: LIST_FIELDS, ImageTypeLimit: 1, EnableImageTypes: 'Primary' }, false);
     case 'playlists':
-      return get<ItemsResult>('/Items', { ...common, IncludeItemTypes: 'Playlist', MediaTypes: 'Audio', Recursive: true, Fields: LIST_FIELDS });
+      return get<ItemsResult>('/Items', { ...common, IncludeItemTypes: 'Playlist', MediaTypes: 'Audio', Recursive: true, Fields: LIST_FIELDS }, false);
     case 'tracks':
-      return get<ItemsResult>('/Items', { ...common, IncludeItemTypes: 'Audio', Recursive: true, Fields: `${TRACK_FIELDS},ProductionYear,DateCreated` });
+      return get<ItemsResult>('/Items', { ...common, IncludeItemTypes: 'Audio', Recursive: true, Fields: `${TRACK_FIELDS},ProductionYear,DateCreated` }, false);
     case 'genres':
-      return get<ItemsResult>('/MusicGenres', { ...common, Fields: LIST_FIELDS });
+      return get<ItemsResult>('/MusicGenres', { ...common, Fields: LIST_FIELDS }, false);
   }
 }
 
