@@ -15,6 +15,69 @@
   </head>
   <body>
     <div id="app"></div>
+    <script>
+      // Startup safety net, kept apart from the app bundle and written in plain ES5 so it runs
+      // even where the bundle cannot. If the app never mounts, show why instead of a blank screen.
+      (function () {
+        var shown = false;
+        var mounted = function () {
+          var a = document.getElementById('app');
+          return !!(a && a.firstChild);
+        };
+        function show(message) {
+          if (shown || mounted()) return;
+          shown = true;
+          var box = document.createElement('div');
+          box.style.cssText = 'position:fixed;inset:0;overflow:auto;padding:24px;background:#0e0d0c;color:#efe9df;font:16px/1.4 -apple-system,system-ui,sans-serif;z-index:9999';
+          var h = document.createElement('h1');
+          h.textContent = "Isurus couldn't start";
+          h.style.cssText = 'font-size:20px;margin:0 0 12px';
+          var pre = document.createElement('pre');
+          pre.textContent = message + '\n\n' + navigator.userAgent;
+          pre.style.cssText = 'white-space:pre-wrap;word-break:break-word;font:13px/1.4 ui-monospace,Menlo,monospace;opacity:.8;margin:0 0 16px';
+          var note = document.createElement('p');
+          note.textContent = 'Downloaded music and your sign-in are not touched by either button.';
+          note.style.cssText = 'opacity:.7;font-size:14px';
+          function button(label, fn) {
+            var b = document.createElement('button');
+            b.textContent = label;
+            b.style.cssText = 'display:block;width:100%;min-height:44px;margin:0 0 10px;font:inherit;border-radius:8px;border:1px solid #b79b6a;background:transparent;color:#efe9df';
+            b.onclick = fn;
+            return b;
+          }
+          var reload = function () { location.reload(); };
+          // Clears only the app shell and artwork caches; audio downloads live in other caches.
+          var reset = function () {
+            var jobs = [];
+            if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+              jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
+            }
+            if (window.caches) {
+              jobs.push(caches.keys().then(function (ks) {
+                return Promise.all(ks.filter(function (k) { return k.indexOf('shell-') === 0 || k === 'images-v1'; }).map(function (k) { return caches.delete(k); }));
+              }));
+            }
+            Promise.all(jobs).then(reload, reload);
+          };
+          box.appendChild(h);
+          box.appendChild(pre);
+          box.appendChild(button('Reload', reload));
+          box.appendChild(button('Reset app cache and reload', reset));
+          box.appendChild(note);
+          document.body.appendChild(box);
+        }
+        // Capture phase also sees scripts that fail to load (e.target is the <script>).
+        window.addEventListener('error', function (e) {
+          var t = e.target;
+          if (t && t !== window && (t.src || t.href)) show('Failed to load ' + (t.src || t.href));
+          else show((e.message || 'Script error') + (e.filename ? ' (' + String(e.filename).split('/').pop() + ':' + e.lineno + ')' : ''));
+        }, true);
+        window.addEventListener('unhandledrejection', function (e) {
+          show('Unhandled error: ' + (e.reason && e.reason.message ? e.reason.message : String(e.reason)));
+        });
+        setTimeout(function () { show('The app did not start within 6 seconds.'); }, 6000);
+      })();
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
