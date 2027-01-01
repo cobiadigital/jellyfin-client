@@ -3,6 +3,7 @@ import { downloads, offlineAudioUrl } from './downloads.svelte';
 import { cacheStreamed, cachedAudioUrl, streamCache } from './streamcache.svelte';
 import { imageUrl, streamUrl, type Item } from './jellyfin';
 import { isDemo } from './session.svelte';
+import { cast, castLoad, castSeek, castSetPaused, initCast, remoteTime, remoteTrackId } from './cast.svelte';
 import { statError, statLoadStart, statPlaying, statStalledEvent, statWaiting } from './netstats.svelte';
 
 export type Repeat = 'off' | 'all' | 'one';
@@ -52,6 +53,20 @@ async function load(index: number, autoplay: boolean, startAt = 0) {
   player.error = '';
   player.loading = autoplay;
 
+  // Casting: the Cast device plays it, so leave the local audio element alone.
+  if (cast.connected) {
+    audio.pause();
+    player.offlineSource = false;
+    persist();
+    castLoad(track, startAt, autoplay).catch((err) => {
+      if (token === loadToken) {
+        player.loading = false;
+        player.error = `Cast couldn't play ${track.Name}: ${(err as Error).message}`;
+      }
+    });
+    return;
+  }
+
   // Prefer the local copy; fall back to streaming. Streams are set synchronously so
   // that play() still runs inside the user's tap (iOS blocks it after an await).
   let local: string | null = null;
@@ -82,6 +97,7 @@ async function load(index: number, autoplay: boolean, startAt = 0) {
 
 export async function play() {
   if (player.index < 0 && player.queue.length) return load(0, true);
+  if (cast.connected) return castSetPaused(false);
   try {
     await audio.play();
   } catch (err) {
@@ -90,16 +106,22 @@ export async function play() {
 }
 
 export function pause() {
+  if (cast.connected) return castSetPaused(true);
   audio.pause();
 }
 
 export function toggle() {
-  if (audio.paused) play();
+  if (cast.connected ? !player.playing : audio.paused) play();
   else pause();
 }
 
 export function seek(seconds: number) {
   if (!Number.isFinite(seconds)) return;
+  if (cast.connected) {
+    castSeek(Math.max(0, seconds));
+    player.time = Math.max(0, seconds);
+    return;
+  }
   audio.currentTime = Math.max(0, seconds);
   player.time = audio.currentTime;
 }
@@ -115,7 +137,7 @@ export function next(auto = false) {
 }
 
 export function previous() {
-  if (audio.currentTime > 3 || player.index === 0) return seek(0);
+  if (player.time > 3 || player.index === 0) return seek(0);
   return load(player.index - 1, true);
 }
 
@@ -279,7 +301,7 @@ export function debugSnapshot() {
 
 /** Playback position in seconds, read live (the visualizer's clock). */
 export function position() {
-  return audio.currentTime;
+  return cast.connected ? player.time : audio.currentTime;
 }
 
 // ---------- lock screen / notification controls ----------
@@ -324,7 +346,7 @@ function persist() {
     queue: player.queue,
     original: player.original,
     index: player.index,
-    time: audio.currentTime || 0,
+    time: (cast.connected ? player.time : audio.currentTime) || 0,
     shuffle: player.shuffle,
     repeat: player.repeat,
   };
@@ -344,6 +366,44 @@ export async function restoreQueue() {
 }
 
 window.addEventListener('pagehide', persist);
+
+// ---------- Chromecast ----------
+
+/** Mirror the Cast device's state into the player; the receiver drives time, state and track end. */
+initCast({
+  onStart(resumed) {
+    const track = current();
+    if (!track) return;
+    // A page reload mid-cast: the receiver is already on this track, so adopt it instead of restarting.
+    if (resumed && remoteTrackId() === track.Id) {
+      audio.pause();
+      player.time = remoteTime();
+      return;
+    }
+    const wasPlaying = !audio.paused;
+    const at = audio.currentTime || player.time;
+    audio.pause();
+    load(player.index, wasPlaying || player.playing, at);
+  },
+  onEnd(time) {
+    // Back to local playback at the position the Cast device reached, paused.
+    player.playing = false;
+    player.loading = false;
+    if (player.index >= 0) load(player.index, false, time);
+  },
+  onProgress(time, duration) {
+    player.time = time;
+    if (duration > 0) player.duration = duration;
+    if (Date.now() - lastSaved > 10_000) persist();
+  },
+  onState(state) {
+    player.playing = state === 'playing' || state === 'buffering';
+    player.loading = state === 'buffering';
+  },
+  onFinished() {
+    next(true);
+  },
+});
 
 // iOS only allows audio.play() from a user gesture until the element has played once.
 // Downloaded tracks load asynchronously (blob from Cache Storage), so unlock the element

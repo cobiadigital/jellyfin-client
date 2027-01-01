@@ -10,6 +10,8 @@
   import Artwork from './Artwork.svelte';
   import HeroArt from './HeroArt.svelte';
   import Icon from './Icon.svelte';
+  import CastButton from './CastButton.svelte';
+  import { cast } from '../lib/cast.svelte';
 
   const track = $derived(current());
   let showQueue = $state(false);
@@ -112,7 +114,8 @@
     <div class="wash" style:background-color={lastTint} style:opacity={tint && !showQueue ? 'var(--wash-opacity)' : 0} aria-hidden="true"></div>
     <header>
       <button class="icon-btn" onclick={close} aria-label="Close"><Icon name="down" size={30} /></button>
-      <span class="from label ellipsis">Now playing{player.offlineSource ? '  ·  Downloaded' : ''}</span>
+      <span class="from label ellipsis">{cast.connected ? `Casting to ${cast.device}` : `Now playing${player.offlineSource ? '  ·  Downloaded' : ''}`}</span>
+      <CastButton />
       <button class="icon-btn" class:on={showQueue} onclick={() => (showQueue = !showQueue)} aria-label="Queue"><Icon name="queue" /></button>
     </header>
 
