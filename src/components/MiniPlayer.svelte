@@ -3,6 +3,8 @@
   import { artistLine } from '../lib/format';
   import Artwork from './Artwork.svelte';
   import Icon from './Icon.svelte';
+  import CastButton from './CastButton.svelte';
+  import { cast } from '../lib/cast.svelte';
 
   const track = $derived(current());
   const progress = $derived(player.duration ? (player.time / player.duration) * 100 : 0);
@@ -15,9 +17,10 @@
       <span class="thumb"><Artwork item={track} size={96} /></span>
       <span class="text">
         <span class="title ellipsis">{track.Name}</span>
-        <span class="sub muted ellipsis">{player.error || artistLine(track)}</span>
+        <span class="sub muted ellipsis">{player.error || (cast.connected ? `Casting to ${cast.device}` : artistLine(track))}</span>
       </span>
     </button>
+    <CastButton size={22} />
     <button class="icon-btn" onclick={toggle} aria-label={player.playing ? 'Pause' : 'Play'}>
       {#if player.loading && !player.playing}<span class="spinner small"></span>{:else}<Icon name={player.playing ? 'pause' : 'play'} size={30} />{/if}
     </button>
